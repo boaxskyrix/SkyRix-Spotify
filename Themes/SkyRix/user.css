@@ -85,3 +85,11 @@
 
 #sx-settings #sx-power{margin-bottom:12px;font-size:13px}
 #sx-controls[hidden]{display:none!important}
+
+#sx-fallback{position:fixed;right:16px;bottom:108px;z-index:1100;border:1px solid #737782;border-radius:50%;width:40px;height:40px;background:#151619;color:white;cursor:pointer}
+#sx-settings[open]{display:block;position:fixed;inset:0;z-index:1200;max-width:calc(100vw - 24px)}
+@media(max-width:460px),(max-height:560px){
+ #sx-settings{padding:14px;max-height:85vh;margin:auto}
+ #sx-controls label{grid-template-columns:76px minmax(0,1fr) 46px;gap:4px}
+ #sx-settings button{padding:8px 10px;margin-bottom:3px}
+}
