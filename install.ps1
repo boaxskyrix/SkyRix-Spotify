@@ -163,10 +163,14 @@ text-subdued = B6BBC3
 $spotify = Join-Path $env:APPDATA 'Spotify'
 $prefs = Join-Path $spotify 'prefs'
 if (!$Restore) {
-    foreach ($file in 'Spotify.exe','Apps\xpui.spa','prefs') {
+    foreach ($file in 'Spotify.exe','prefs') {
         if (!(Test-Path -LiteralPath (Join-Path $spotify $file) -PathType Leaf)) {
             throw "Missing $spotify\$file. Install Spotify from spotify.com, sign in, play a track and quit Spotify. No SkyRix changes made."
         }
+    }
+    $packed = Test-Path -LiteralPath (Join-Path $spotify 'Apps\xpui.spa') -PathType Leaf
+    if (!$packed -and !(Test-Path -LiteralPath (Join-Path $spotify 'Apps\xpui\index.html') -PathType Leaf)) {
+        throw 'Spotify UI is missing. Neither xpui.spa nor the extracted xpui folder was found.'
     }
     Write-Host "Standalone Spotify found at $spotify"
 }
@@ -202,6 +206,8 @@ if ($Restore) {
     Write-Host 'Previous configuration reapplied.'
     return
 }
+$hasBackup = Test-Path -LiteralPath (Join-Path $root 'Backup\xpui.spa') -PathType Leaf
+if (!$packed -and !$hasBackup) { throw 'Extracted UI found without its Spicetify backup. Restore the original Spotify files before continuing.' }
 $assets = $bundle.Keys
 if ((Read-Host 'Apply SkyRix X Corp Silver and restart Spotify? [y/N]') -ne 'y') { return }
 if (!(Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $config -Destination $backup }
@@ -240,7 +246,7 @@ try {
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Applying theme' -PercentComplete 75
-    if ($migrate -or !(Test-Path (Join-Path $root 'Backup\*.spa'))) {
+    if ($packed -and ($migrate -or !$hasBackup)) {
         Invoke-SkyRixCli backup apply
     } else {
         Invoke-SkyRixCli apply
