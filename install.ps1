@@ -70,11 +70,9 @@ text-subdued = B6BBC3
  background:radial-gradient(ellipse at 50% -15%,#393d46,transparent 57%),#0b0c0f!important;
 }
 /* The frame belongs only to the outer card, never its labels. */
-:is(.main-card-card,[data-testid="card-container"],.sx-market .marketplace-card,.sx-market article:has(img)){
- background:linear-gradient(160deg,#24272d,#111216 58%,#090a0c)!important;
+:is(.main-card-card,[data-testid="card-container"],.sx-market .marketplace-card){
+ background:#151619!important;
  border:0!important;border-radius:17px!important;
- box-shadow:inset 0 1px #ffffff30,0 6px 18px #0003;
- transition:transform .18s ease;
 }
 :is(.marketplace-card,.main-card-card,[data-testid="card-container"]) img{
  border-radius:11px;
@@ -87,7 +85,7 @@ text-subdued = B6BBC3
 }
 .Root__now-playing-bar .main-nowPlayingBar-nowPlayingBar{background:transparent!important}
 .Root__now-playing-bar img{border-radius:10px;box-shadow:0 4px 14px #0007}
-.Root__now-playing-bar button{transition:transform .2s ease,color .2s ease}
+
 [data-testid="control-button-playpause"],[data-testid="play-button"]>span{
  background:var(--sx-metal)!important;color:#090a0c!important;
  box-shadow:0 0 0 4px #ffffff0d,0 4px 14px #0006;
@@ -96,19 +94,12 @@ text-subdued = B6BBC3
  background:#fff;box-shadow:0 0 6px #ffffffaa;
 }
 .main-trackList-trackListRow:hover{background:#ffffff0e!important;border-radius:8px}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
- :is(.main-card-card,[data-testid="card-container"],.sx-market .marketplace-card,.sx-market article:has(img)):hover{
-  transform:translateY(-3px);box-shadow:inset 0 1px #ffffff80,0 12px 24px #0007;
- }
- .Root__now-playing-bar button:not(:disabled):hover{transform:translateY(-2px) scale(1.08);color:white}
-
-}
 
 #sx-media {
  position:fixed!important;inset:0;width:100%;height:100%;object-fit:cover;
  pointer-events:none!important;z-index:1000;opacity:.38;mix-blend-mode:screen;
 }
-body:has(:fullscreen) #sx-media {display:none}
+:fullscreen #sx-media {display:none}
 #sx-settings {
  margin:auto;width:min(390px,90vw);padding:26px;color:#f8f8fa;background:#131417;
  border:1px solid #ffffff30;border-radius:20px;box-shadow:0 16px 70px #0009;
@@ -132,6 +123,9 @@ body:has(:fullscreen) #sx-media {display:none}
 #sx-controls select {grid-column:2/4;background:#222327;color:white;border:1px solid #ffffff30;border-radius:8px;padding:6px}
 #sx-controls button {margin-top:12px}
 @media(min-width:900px){#sx-settings{margin-right:3vw}}
+
+#sx-settings #sx-power{margin-bottom:12px;font-size:13px}
+#sx-controls[hidden]{display:none!important}
 
 '@
     'Extensions\skyrix.js' = @'
@@ -158,6 +152,28 @@ body:has(:fullscreen) #sx-media {display:none}
     '<label>'+name+'<input type="range" name="'+name+'" min="'+min+'" max="'+max+'"><output></output></label>'
   ).join('')+'<label>Fit<select name="fit"><option value="cover">Fill window</option><option value="contain">Show all</option></select></label><button type="button">Reset adjustments</button>';
   dialog.append(controls);
+  const toggle=document.createElement('button');
+  toggle.id='sx-power';
+  dialog.insertBefore(toggle,controls);
+  let disabled=false, scrolling=false, resume;
+  try { disabled=localStorage.getItem('skyrix.wallpaper.off')==='1' } catch {}
+  function label(){
+    toggle.textContent=disabled?'Enable saved background':'Disable background to save resources';
+    controls.hidden=disabled;
+    if(disabled) status.textContent='Background off. Your selection is kept.';
+  }
+  label();
+  function persistPower(){
+    try {localStorage.setItem('skyrix.wallpaper.off',disabled?'1':'0')} catch {}
+    label();
+  }
+  toggle.onclick=()=>{
+    disabled=!disabled;
+    ++serial;
+    if(disabled){release(current);current=null}
+    else {status.textContent='Plain Silver';restore()}
+    persistPower();
+  };
   const sliders=Array.from(controls.querySelectorAll('input'));
   const fit=controls.querySelector('select');
   function render(){
@@ -192,20 +208,25 @@ body:has(:fullscreen) #sx-media {display:none}
     try { localStorage.setItem(key,JSON.stringify(settings)) }
     catch { status.textContent='Adjustments are available for this session only.' }
   }
-  controls.oninput=render;
-  controls.onchange=()=>{render();saveControls()};
-  controls.querySelector('button').onclick=()=>{fill({});saveControls()};
+  let scheduled;
+  controls.oninput=()=>{
+    if(!scheduled) scheduled=requestAnimationFrame(()=>{scheduled=0;render();sync()});
+  };
+  controls.onchange=()=>{render();sync();saveControls()};
+  controls.querySelector('button').onclick=()=>{fill({});sync();saveControls()};
   let saved;
   try {saved=JSON.parse(localStorage.getItem(key))} catch {}
   fill(saved);
-  const database=new Promise((resolve,reject)=>{
+  let database;
+  function openDB(){return database ||= new Promise((resolve,reject)=>{
     const req=indexedDB.open('SkyRixWallpaper',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('media');
     req.onsuccess=()=>resolve(req.result);
     req.onerror=()=>reject(req.error);
   });
+  }
   async function storage(action,value){
-    const db=await database;
+    const db=await openDB();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('media',action==='get'?'readonly':'readwrite');
       const store=tx.objectStore('media');
@@ -222,10 +243,18 @@ body:has(:fullscreen) #sx-media {display:none}
     item.removeAttribute('src');
     item.load?.();
   }
+  function onScroll(){
+    if(!current?.play || (current.paused && !scrolling)) return;
+    if(!scrolling){scrolling=true;current.pause()}
+    clearTimeout(resume);
+    resume=setTimeout(()=>{scrolling=false;sync()},300);
+  }
+  document.addEventListener('scroll',onScroll,{capture:true,passive:true});
+  document.addEventListener('fullscreenchange',sync);
   function sync(){
     if (!current?.play) return;
-    if (document.hidden || !document.hasFocus()) current.pause();
-    else current.play().catch(()=>{status.textContent='Playback paused. Choose a supported video or image.'});
+    if (scrolling || document.fullscreenElement || current.style.opacity==='0' || document.hidden || !document.hasFocus()) current.pause();
+    else if(current.paused) current.play().catch(error=>{if(error.name==='AbortError') return;status.textContent='Playback paused. Choose a supported video or image.'});
   }
   window.addEventListener('focus',sync);
   window.addEventListener('blur',()=>current?.pause?.());
@@ -259,6 +288,7 @@ body:has(:fullscreen) #sx-media {display:none}
     if (id!==serial) {release(media);return}
     release(current);
     current=media;
+    if(disabled){disabled=false;persistPower()}
     render();
     document.body.append(media);
     status.textContent=file.name;
@@ -270,12 +300,21 @@ body:has(:fullscreen) #sx-media {display:none}
   dialog.querySelector('#sx-choose').onclick=()=>input.click();
   input.onchange=()=>{const file=input.files[0];input.value='';if(file) apply(file,true)};
   dialog.querySelector('#sx-remove').onclick=async()=>{
-    ++serial;release(current);current=null;render();status.textContent='Plain Silver';
+    ++serial;release(current);current=null;disabled=false;persistPower();render();status.textContent='Plain Silver';
     try {await storage('delete')} catch {status.textContent='Cleared for this session only.'}
   };
   const icon='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>';
   new Spicetify.Topbar.Button('SkyRix background',icon,()=>dialog.showModal());
-  storage('get').then(file=>{if(file && !serial) apply(file,false)}).catch(()=>{});
+  function restore(){
+    const id=serial;
+    storage('get').then(file=>{if(file && id===serial && !disabled) apply(file,false)}).catch(()=>{});
+  }
+  if(!disabled){
+    const startId=serial;
+    const load=()=>{if(startId===serial && !disabled) restore()};
+    if(window.requestIdleCallback) window.requestIdleCallback(load,{timeout:1500});
+    else setTimeout(load,300);
+  }
   const history=Spicetify.Platform?.History;
   const update=()=>document.body.classList.toggle('sx-market',/^\/marketplace(?:\/|$)/.test(history?.location?.pathname));
   history?.listen?.(update);update();
