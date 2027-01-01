@@ -4,7 +4,7 @@ param([switch]$Restore)
 & {
 param([switch]$Restore)
 $ErrorActionPreference = 'Stop'
-Write-Host '  S K Y R I X   X   C O R P   /   SILVER V2 / FULL WINDOW  ' -ForegroundColor White -BackgroundColor Black
+Write-Host '  S K Y R I X   X   C O R P   /   SILVER / LOCAL BACKGROUNDS  ' -ForegroundColor White -BackgroundColor Black
 Write-Host '  Spotify desktop customization powered by Spicetify' -ForegroundColor Gray
 $bundle = @{
     'Themes\SkyRix\color.ini' = @'
@@ -104,51 +104,117 @@ text-subdued = B6BBC3
 
 }
 
-/* One viewport-sized wallpaper shared by all Spotify panels. */
-body::after {
- content:"";position:fixed!important;inset:0!important;
- pointer-events:none!important;user-select:none;
- z-index:1000;
- background-image:var(--sx-wallpaper-frame, url("data:image/jpeg;base64,SX_POSTER"));
- background-position:center;background-size:cover;background-repeat:no-repeat;
- opacity:.36;mix-blend-mode:screen;
+#sx-media {
+ position:fixed!important;inset:0;width:100%;height:100%;object-fit:cover;
+ pointer-events:none!important;z-index:1000;opacity:.38;mix-blend-mode:screen;
 }
-body:has(:fullscreen)::after {display:none}
+body:has(:fullscreen) #sx-media {display:none}
+#sx-settings {
+ margin:auto;width:min(390px,90vw);padding:26px;color:#f8f8fa;background:#131417;
+ border:1px solid #ffffff30;border-radius:20px;box-shadow:0 16px 70px #0009;
+}
+#sx-settings::backdrop {background:#0009}
+#sx-settings small {letter-spacing:.24em;color:#bbbfc7}
+#sx-settings h2 {font-size:26px;margin:9px 0}
+#sx-settings p {color:#bfc3cd;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
+#sx-settings button {border:0;border-radius:32px;padding:10px 14px;background:#303137;color:white;cursor:pointer}
+#sx-settings form {float:right}
+#sx-settings #sx-choose {background:#eee;color:#101114}
+#sx-settings button:hover {filter:brightness(1.2)}
 
 '@
     'Extensions\skyrix.js' = @'
-// SkyRix Silver | Eco
-;(function () {
-  const frames = ['SX_JPEG_PACK'];
-  if (frames.length < 2) return; // CSS poster, no animation timer
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0, timer;
-  function draw() {
-    if (!document.body) return;
-    document.body.style.setProperty('--sx-wallpaper-frame', 'url("data:image/jpeg;base64,' + frames[index] + '")');
-    index = (index + 1) % frames.length;
+// SkyRix | local wallpaper
+;(function start(){
+  if (!window.Spicetify?.Topbar?.Button || !document.body) return setTimeout(start,500);
+  if (document.getElementById('sx-settings')) return;
+  const dialog=document.createElement('dialog');
+  dialog.id='sx-settings';
+  dialog.setAttribute('aria-label','SkyRix background');
+  dialog.innerHTML='<form method="dialog"><button aria-label="Close">×</button></form><small>SKYRIX X CORP</small><h2>Background</h2><p>Choose a local image or muted video. Your file stays on this device.</p><input hidden type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.mp4,.webm"><button id="sx-choose">Choose file</button> <button id="sx-remove">Remove background</button><p role="status">Plain Silver</p>';
+  document.body.append(dialog);
+  const input=dialog.querySelector('input'), status=dialog.querySelector('[role=status]');
+  let current, serial=0;
+  const database=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('SkyRixWallpaper',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('media');
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  async function storage(action,value){
+    const db=await database;
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('media',action==='get'?'readonly':'readwrite');
+      const store=tx.objectStore('media');
+      const req=action==='put'?store.put(value,'selection'):store[action]('selection');
+      tx.oncomplete=()=>resolve(req.result);
+      tx.onabort=()=>reject(tx.error);
+    });
   }
-  function sync() {
-    clearInterval(timer);
-    if (document.hidden || !document.hasFocus() || motion.matches) return;
-    draw();
-    timer = setInterval(draw, 250);
+  function release(item){
+    if (!item) return;
+    item.pause?.();
+    item.remove();
+    URL.revokeObjectURL(item.src);
+    item.removeAttribute('src');
+    item.load?.();
   }
-  document.addEventListener('visibilitychange', sync);
-  window.addEventListener('focus', sync);
-  window.addEventListener('blur', () => clearInterval(timer));
-  motion.addEventListener('change', sync);
-  sync();
-})();
-// SkyRix X Corp | client identity
-(function start() {
-  const history = window.Spicetify?.Platform?.History;
-  if (!history?.listen || !document.body) return setTimeout(start, 600);
-  const update = () => {
-    document.body.classList.toggle('sx-market', /^\/marketplace(?:\/|$)/.test(history.location.pathname));
+  function sync(){
+    if (!current?.play) return;
+    if (document.hidden || !document.hasFocus()) current.pause();
+    else current.play().catch(()=>{status.textContent='Playback paused. Choose a supported video or image.'});
+  }
+  window.addEventListener('focus',sync);
+  window.addEventListener('blur',()=>current?.pause?.());
+  document.addEventListener('visibilitychange',sync);
+  async function apply(file,save){
+    const id=++serial;
+    const video=/\.(mp4|webm)$/i.test(file.name);
+    if (!video && !/\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(file.name)){
+      status.textContent='Choose an image, MP4 or WebM.';return;
+    }
+    const media=document.createElement(video?'video':'img');
+    media.id='sx-media';
+    media.setAttribute('aria-hidden','true');
+    if (video) {
+      media.defaultMuted=media.muted=media.loop=media.playsInline=true;
+      media.disablePictureInPicture=true;
+      media.preload='auto';
+    }
+    status.textContent='Loading…';
+    try {
+      await new Promise((resolve,reject)=>{
+        media[video?'onloadeddata':'onload']=resolve;
+        media.onerror=reject;
+        media.src=URL.createObjectURL(file);
+      });
+    } catch {
+      release(media);
+      if (id===serial) status.textContent='Spotify cannot open this file. Try WebM or a JPG/PNG image.';
+      return;
+    }
+    if (id!==serial) {release(media);return}
+    release(current);
+    current=media;
+    document.body.append(media);
+    status.textContent=file.name;
+    sync();
+    if (save) try {await storage('put',file)} catch {
+      if(id===serial) status.textContent='Applied for this session only. Local storage unavailable or full.';
+    }
+  }
+  dialog.querySelector('#sx-choose').onclick=()=>input.click();
+  input.onchange=()=>{const file=input.files[0];input.value='';if(file) apply(file,true)};
+  dialog.querySelector('#sx-remove').onclick=async()=>{
+    ++serial;release(current);current=null;status.textContent='Plain Silver';
+    try {await storage('delete')} catch {status.textContent='Cleared for this session only.'}
   };
-  history.listen(update);
-  update();
+  const icon='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>';
+  new Spicetify.Topbar.Button('SkyRix background',icon,()=>dialog.showModal());
+  storage('get').then(file=>{if(file && !serial) apply(file,false)}).catch(()=>{});
+  const history=Spicetify.Platform?.History;
+  const update=()=>document.body.classList.toggle('sx-market',/^\/marketplace(?:\/|$)/.test(history?.location?.pathname));
+  history?.listen?.(update);update();
 })();
 '@
 }
@@ -213,51 +279,7 @@ try {
         New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
         [IO.File]::WriteAllText($dest, $bundle[$item])
     }
-    $assetDir = Join-Path $root 'Themes\SkyRix\assets'
-    $film = Join-Path $assetDir 'skyrix-evelyn.mp4'
-    $expected = 'B98B01A1AE35C7D8B64B25954035018870430D4132572E55508640110EE76811'
-    $videoUrl = 'https://raw.githubusercontent.com/devnandom24-stack/SkyRix-Spotify/509c0dc77e81faf10bac6439127d92c0b8b6a409/evelyn.3840x2160.mp4'
-    if (!(Test-Path -LiteralPath $film -PathType Leaf) -or (Get-FileHash -LiteralPath $film -Algorithm SHA256).Hash -ne $expected) {
-        New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
-        $tempVideo = Join-Path $assetDir ([guid]::NewGuid().ToString() + '.part')
-        try {
-            Write-Host 'Downloading Evelyn wallpaper from GitHub (17.5 MB)...'
-            Invoke-WebRequest -UseBasicParsing -Uri $videoUrl -OutFile $tempVideo -ErrorAction Stop
-            if ((Get-FileHash -LiteralPath $tempVideo -Algorithm SHA256).Hash -ne $expected) {
-                throw 'Wallpaper verification failed. Please retry.'
-            }
-            if (Test-Path -LiteralPath $film) {
-                $saved = Join-Path $root ('previous-wallpaper-' + [guid]::NewGuid() + '.mp4')
-                Copy-Item -LiteralPath $film -Destination $saved
-                Write-Host "Previous wallpaper saved at $saved"
-            }
-            Move-Item -LiteralPath $tempVideo -Destination $film -Force
-        } finally {
-            Remove-Item -LiteralPath $tempVideo -Force -ErrorAction SilentlyContinue
-        }
-    }
-    Write-Host 'Evelyn wallpaper verified.'
-    $pack = Join-Path $root 'skyrix-evelyn-frames.txt'
-    $digest = '130CB78EAD22FCCCB11D59A317FBB3C9688637A38D5D27DE9B97BCF799A980A9'
-    if (!(Test-Path -LiteralPath $pack) -or (Get-FileHash -LiteralPath $pack -Algorithm SHA256).Hash -ne $digest) {
-        $tmpPack = "$pack.$([guid]::NewGuid()).part"
-        try {
-            Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/devnandom24-stack/SkyRix-Spotify/b541ebca1158d98492ceadef225fea0eba584f65/assets/evelyn-frames.txt' -OutFile $tmpPack -ErrorAction Stop
-            if ((Get-FileHash -LiteralPath $tmpPack -Algorithm SHA256).Hash -ne $digest) { throw 'Invalid wallpaper frame pack. Retry the installer.' }
-            Move-Item -LiteralPath $tmpPack -Destination $pack -Force
-        } finally { Remove-Item -LiteralPath $tmpPack -ErrorAction SilentlyContinue }
-    }
-    $staticMode = (Read-Host 'Use a still wallpaper for minimum usage? [y/N, Enter for Eco animation]') -eq 'y'
-    $pictures = [IO.File]::ReadAllLines($pack)
-    if ($pictures.Count -ne 140) { throw 'Incomplete wallpaper.' }
-    $selected = if ($staticMode) { '' } else { $pictures[(0..46 | ForEach-Object { $_ * 3 })] -join "','" }
-    $ext = 'Extensions\skyrix.js'
-    $style = 'Themes\SkyRix\user.css'
-    [IO.File]::WriteAllText((Join-Path $root $ext),$bundle[$ext].Replace('SX_JPEG_PACK',$selected))
-    [IO.File]::WriteAllText((Join-Path $root $style),$bundle[$style].Replace('SX_POSTER',$pictures[0]))
-    if ($staticMode) { Write-Host 'Evelyn Still: no wallpaper timer' }
-    else { Write-Host 'Evelyn Eco: 47 frames, 4 fps, paused in background' }
-    Invoke-SkyRixCli config overwrite_assets 1
+    Invoke-SkyRixCli config overwrite_assets 0
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Applying theme' -PercentComplete 75
