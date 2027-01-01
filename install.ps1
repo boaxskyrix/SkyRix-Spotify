@@ -127,11 +127,19 @@ text-subdued = B6BBC3
 #sx-settings #sx-power{margin-bottom:12px;font-size:13px}
 #sx-controls[hidden]{display:none!important}
 
+#sx-fallback{position:fixed;right:16px;bottom:108px;z-index:1100;border:1px solid #737782;border-radius:50%;width:40px;height:40px;background:#151619;color:white;cursor:pointer}
+#sx-settings[open]{display:block;position:fixed;inset:0;z-index:1200;max-width:calc(100vw - 24px)}
+@media(max-width:460px),(max-height:560px){
+ #sx-settings{padding:14px;max-height:85vh;margin:auto}
+ #sx-controls label{grid-template-columns:76px minmax(0,1fr) 46px;gap:4px}
+ #sx-settings button{padding:8px 10px;margin-bottom:3px}
+}
+
 '@
     'Extensions\skyrix.js' = @'
 // SkyRix | local wallpaper
 ;(function start(){
-  if (!window.Spicetify?.Topbar?.Button || !document.body) return setTimeout(start,500);
+  if (!document.body) return setTimeout(start,500);
   if (document.getElementById('sx-settings')) return;
   const dialog=document.createElement('dialog');
   dialog.id='sx-settings';
@@ -218,7 +226,7 @@ text-subdued = B6BBC3
   try {saved=JSON.parse(localStorage.getItem(key))} catch {}
   fill(saved);
   let database;
-  function openDB(){return database ||= new Promise((resolve,reject)=>{
+  function openDB(){if(database) return database; return database = new Promise((resolve,reject)=>{
     const req=indexedDB.open('SkyRixWallpaper',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('media');
     req.onsuccess=()=>resolve(req.result);
@@ -304,7 +312,33 @@ text-subdued = B6BBC3
     try {await storage('delete')} catch {status.textContent='Cleared for this session only.'}
   };
   const icon='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>';
-  new Spicetify.Topbar.Button('SkyRix background',icon,()=>dialog.showModal());
+  function openPanel(){
+    if(dialog.open) return;
+    if(typeof dialog.showModal==='function') dialog.showModal();
+    else dialog.setAttribute('open','');
+  }
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    if(dialog.close) dialog.close(); else dialog.removeAttribute('open');
+  };
+  let tries=0;
+  function attach(){
+    if(window.Spicetify?.Topbar?.Button){
+      try { new window.Spicetify.Topbar.Button('SkyRix background',icon,openPanel); return; }
+      catch { /* Use the floating control below. */ }
+    } else if(++tries<12){ setTimeout(attach,500); return; }
+    const button=document.createElement('button');
+    button.id='sx-fallback';
+    button.title='SkyRix background';
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML=icon;
+    button.onclick=openPanel;
+    document.body.append(button);
+  }
+  attach();
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey && e.altKey && e.code==='KeyB' && !e.repeat) openPanel();
+  });
   function restore(){
     const id=serial;
     storage('get').then(file=>{if(file && id===serial && !disabled) apply(file,false)}).catch(()=>{});
@@ -315,20 +349,37 @@ text-subdued = B6BBC3
     if(window.requestIdleCallback) window.requestIdleCallback(load,{timeout:1500});
     else setTimeout(load,300);
   }
-  const history=Spicetify.Platform?.History;
+  const history=window.Spicetify?.Platform?.History;
   const update=()=>document.body.classList.toggle('sx-market',/^\/marketplace(?:\/|$)/.test(history?.location?.pathname));
-  history?.listen?.(update);update();
+  if(history?.listen) history.listen(update);
+  update();
 })();
 '@
 }
-$spotify = Join-Path $env:APPDATA 'Spotify'
-$prefs = Join-Path $spotify 'prefs'
-if (!$Restore) {
-    foreach ($file in 'Spotify.exe','prefs') {
-        if (!(Test-Path -LiteralPath (Join-Path $spotify $file) -PathType Leaf)) {
-            throw "Missing $spotify\$file. Install Spotify from spotify.com, sign in, play a track and quit Spotify. No SkyRix changes made."
-        }
+if ($env:OS -ne 'Windows_NT' -or $PSVersionTable.PSVersion -lt [version]'5.1') {
+    throw 'Use Windows PowerShell 5.1 or PowerShell 7 on Windows.'
+}
+$standard = Join-Path $env:APPDATA 'Spotify'
+$paths = @($standard, (Join-Path $env:LOCALAPPDATA 'Spotify'), (Join-Path $env:USERPROFILE 'scoop\apps\spotify\current'))
+if ($env:SKYRIX_SPOTIFY_DIR) { $paths = @($env:SKYRIX_SPOTIFY_DIR.Trim('"')) }
+$spotify = $null
+foreach ($path in $paths) {
+    if ((Test-Path -LiteralPath (Join-Path $path 'Spotify.exe') -PathType Leaf) -and
+        ((Test-Path -LiteralPath (Join-Path $path 'Apps\xpui.spa') -PathType Leaf) -or
+         (Test-Path -LiteralPath (Join-Path $path 'Apps\xpui\index.html') -PathType Leaf))) {
+        $spotify = (Get-Item -LiteralPath $path).FullName
+        break
     }
+}
+if (!$spotify) {
+    if (!$Restore) { throw 'Standalone Spotify not found. Set SKYRIX_SPOTIFY_DIR to the folder containing Spotify.exe and Apps, or install Spotify from spotify.com.' }
+    $spotify = $standard
+}
+$prefs = Join-Path $spotify 'prefs'
+if (!(Test-Path -LiteralPath $prefs -PathType Leaf)) { $prefs = Join-Path $standard 'prefs' }
+if ($env:SKYRIX_PREFS) { $prefs = $env:SKYRIX_PREFS.Trim('"') }
+if (!$Restore) {
+    if (!(Test-Path -LiteralPath $prefs -PathType Leaf)) { throw 'Sign in to Spotify, play a track and exit. For custom installs set SKYRIX_PREFS to your prefs file.' }
     $packed = Test-Path -LiteralPath (Join-Path $spotify 'Apps\xpui.spa') -PathType Leaf
     if (!$packed -and !(Test-Path -LiteralPath (Join-Path $spotify 'Apps\xpui\index.html') -PathType Leaf)) {
         throw 'Spotify UI is missing. Neither xpui.spa nor the extracted xpui folder was found.'
@@ -343,8 +394,10 @@ if (!$cli -and !$Restore) {
     if ((Read-Host 'Run the upstream installer with optional Marketplace? [y/N]') -ne 'y') { return }
     # Use Spicetify's interactive installer directly, without a temporary script file.
     $response = Invoke-WebRequest -UseBasicParsing -Uri $url
-    if ([string]::IsNullOrWhiteSpace($response.Content)) { throw 'Empty Spicetify installer response.' }
-    & ([scriptblock]::Create($response.Content))
+    $scriptText = $response.Content
+    if ($scriptText -is [byte[]]) { $scriptText = [Text.Encoding]::UTF8.GetString($scriptText) }
+    if ([string]::IsNullOrWhiteSpace($scriptText)) { throw 'Empty Spicetify installer response.' }
+    & ([scriptblock]::Create($scriptText))
     $cli = Get-Command spicetify.exe -ErrorAction SilentlyContinue
     if (!$cli) { $cli = Get-Command "$env:LOCALAPPDATA\spicetify\spicetify.exe" -ErrorAction SilentlyContinue }
 }
@@ -360,7 +413,7 @@ $backup = "$config.before-skyrix"
 if ($Restore) {
     if (!(Test-Path -LiteralPath $backup)) { throw 'No saved SkyRix configuration.' }
     Copy-Item -LiteralPath $backup -Destination $config -Force
-    if (Test-Path -LiteralPath (Join-Path $spotify 'Spotify.exe')) {
+    if ((Test-Path -LiteralPath (Join-Path $spotify 'Spotify.exe')) -and (Test-Path -LiteralPath $prefs -PathType Leaf)) {
         Invoke-SkyRixCli config spotify_path $spotify prefs_path $prefs
     }
     Invoke-SkyRixCli apply
