@@ -1,6 +1,6 @@
 # SkyRix X Corp · Silver V2
 
-A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a glass player dock and a Marketplace indicator in the wide sidebar. The extension only tracks which view is open.
+A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a glass player dock and a Marketplace indicator in the wide sidebar. The extension manages your local wallpaper and Marketplace indicator.
 
 ## Windows standalone edition
 
@@ -8,11 +8,9 @@ Install [Spotify for Windows](https://www.spotify.com/download/windows/) from th
 
 Open Spotify normally. No extra shortcut is created. Older shortcuts are left alone. If an update resets the theme, try `spicetify auto`. Restore keeps standalone paths when the standalone executable exists.
 
-## Full-window Evelyn background
+## Local backgrounds
 
-One continuous wallpaper covers the library, main view, right sidebar, search and player in both modes. It scales to fill the window, cropping edges as needed. Fullscreen video hides the wallpaper.
-
-Setup automatically downloads [Evelyn](evelyn.3840x2160.mp4) from GitHub (17.5 MB), verifies its SHA-256 checksum and reuses the verified copy on later installs. A different existing video is backed up in the Spicetify config folder. Choose **Enter** for Eco (47 frames, 4 fps, pauses when unfocused, hidden or reduced motion is enabled) or **Y** for Still (one CSS image, no animation timer). Neither mode starts a helper process. No local converter is required. Run the installer to populate the extension and poster templates.
+Silver starts without a wallpaper. Click the picture icon in the top bar near Marketplace, then **Choose file**. Select JPG, JPEG, PNG, WebP, GIF, AVIF, BMP, MP4 or WebM. Codec support depends on Spotify. Videos loop muted and pause when the app loses focus. The selected file is stored locally in Spotify’s IndexedDB when available. **Remove background** clears the selection. Clearing app data also resets it.
 
 ## Quick installation
 
