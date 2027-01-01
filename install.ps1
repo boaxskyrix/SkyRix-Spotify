@@ -104,6 +104,27 @@ text-subdued = B6BBC3
  .marketplace-card:hover img{filter:brightness(1.1)}
 }
 
+/* Keep the original surface until a frame is playing. */
+.Root__main-view:has(#sx-wallpaper){position:relative;isolation:isolate;overflow:hidden}
+#sx-wallpaper{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+ pointer-events:none;z-index:-1;opacity:0;transition:opacity .5s ease;
+}
+.Root__main-view.sx-film{background:#060709!important}
+.sx-film #sx-wallpaper{opacity:.52}
+.sx-film :is(.main-view-container,.main-view-container__scroll-node,
+.main-view-container__scroll-node-child,.main-view-container__scroll-node-child-spacer,
+.os-viewport,.os-content,main,.main-home-homeHeader,.main-actionBarBackground-background,
+.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-home-content,
+[data-testid="home-page"],[data-testid="playlist-page"],[data-testid="album-page"]){
+ background:transparent!important;
+}
+.sx-film main{--background-base:transparent}
+.sx-film .main-topBar-background{background:#090a0d99!important}
+.sx-film :is(.main-card-card,[data-testid="card-container"],.marketplace-card){
+ background:linear-gradient(155deg,#24272dbd,#090a0cda)!important;
+}
+
 '@
     'Extensions\skyrix.js' = @'
 // SkyRix X Corp | client identity
@@ -115,6 +136,27 @@ text-subdued = B6BBC3
   };
   history.listen(update);
   update();
+})();
+(function mountWallpaper() {
+  const panel = document.querySelector('.Root__main-view');
+  if (!panel) return setTimeout(mountWallpaper, 700);
+  if (panel.querySelector('#sx-wallpaper')) return;
+  const film = document.createElement('video');
+  film.id = 'sx-wallpaper';
+  film.setAttribute('aria-hidden','true');
+  film.muted = film.defaultMuted = film.loop = film.playsInline = true;
+  film.disablePictureInPicture = true;
+  const hide = () => panel.classList.remove('sx-film');
+  film.addEventListener('error', hide);
+  film.addEventListener('playing', () => panel.classList.add('sx-film'));
+  const sync = () => {
+    if (document.hidden) film.pause();
+    else film.play().catch(hide);
+  };
+  panel.prepend(film);
+  film.src = '/skyrix-evelyn.mp4';
+  document.addEventListener('visibilitychange', sync);
+  sync();
 })();
 '@
 }
@@ -173,6 +215,28 @@ try {
         New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
         [IO.File]::WriteAllText($dest, $bundle[$item])
     }
+    $assetDir = Join-Path $root 'Themes\SkyRix\assets'
+    $film = Join-Path $assetDir 'skyrix-evelyn.mp4'
+    if (!(Test-Path -LiteralPath $film -PathType Leaf)) {
+        $src = $env:SKYRIX_VIDEO
+        if (!$src) {
+            $src = Join-Path $env:USERPROFILE 'Downloads\evelyn.3840x2160.mp4'
+            if (!(Test-Path -LiteralPath $src -PathType Leaf)) {
+                Add-Type -AssemblyName System.Windows.Forms
+                $picker = New-Object System.Windows.Forms.OpenFileDialog
+                $picker.Title = 'Select evelyn.3840x2160.mp4 or Cancel for plain Silver'
+                $picker.Filter = 'MP4 video (*.mp4)|*.mp4'
+                $src = if ($picker.ShowDialog() -eq 'OK') { $picker.FileName }
+                $picker.Dispose()
+            }
+        }
+        if ($src) {
+            if ([IO.Path]::GetExtension($src) -ne '.mp4') { throw 'Expected an MP4 background.' }
+            New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
+            Copy-Item -LiteralPath $src -Destination $film -ErrorAction Stop
+        }
+    }
+    if (Test-Path -LiteralPath $film) { Invoke-SkyRixCli config overwrite_assets 1 }
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Applying theme' -PercentComplete 75
