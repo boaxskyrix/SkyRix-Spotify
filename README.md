@@ -10,7 +10,7 @@ Open Spotify normally. No extra shortcut is created. Older shortcuts are left al
 
 ## Evelyn video background
 
-The installer reuses the saved theme video, or looks for `evelyn.3840x2160.mp4` in Downloads and otherwise opens a local MP4 picker. Cancel for plain Silver. The video stays on your computer. Playback is muted and loops in the main panel. The regular theme remains if playback fails.
+Setup automatically downloads [Evelyn](evelyn.3840x2160.mp4) from GitHub (17.5 MB), verifies its SHA-256 checksum and reuses the verified copy on later installs. A different existing video is backed up in the Spicetify config folder. Playback is muted and loops in the main panel.
 
 ## Quick installation
 
