@@ -72,7 +72,7 @@ body:has(:fullscreen) #sx-media {display:none}
  margin:auto;width:min(390px,90vw);padding:26px;color:#f8f8fa;background:#131417;
  border:1px solid #ffffff30;border-radius:20px;box-shadow:0 16px 70px #0009;
 }
-#sx-settings::backdrop {background:#0009}
+#sx-settings::backdrop {background:#0002}
 #sx-settings small {letter-spacing:.24em;color:#bbbfc7}
 #sx-settings h2 {font-size:26px;margin:9px 0}
 #sx-settings p {color:#bfc3cd;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
@@ -80,3 +80,14 @@ body:has(:fullscreen) #sx-media {display:none}
 #sx-settings form {float:right}
 #sx-settings #sx-choose {background:#eee;color:#101114}
 #sx-settings button:hover {filter:brightness(1.2)}
+
+#sx-settings {max-height:90vh;overflow-y:auto;box-sizing:border-box}
+#sx-settings [role=status] {max-height:3em;overflow:auto}
+#sx-controls {border-top:1px solid #ffffff20;padding-top:10px}
+#sx-controls label {display:grid;grid-template-columns:85px minmax(0,1fr) 52px;gap:9px;align-items:center;font-size:13px;min-height:34px}
+#sx-controls input {width:100%;margin:0;accent-color:#dfe5ec;cursor:pointer}
+#sx-controls input:disabled {opacity:.35;cursor:default}
+#sx-controls output {text-align:right;font-variant-numeric:tabular-nums;color:#d3d6dc}
+#sx-controls select {grid-column:2/4;background:#222327;color:white;border:1px solid #ffffff30;border-radius:8px;padding:6px}
+#sx-controls button {margin-top:12px}
+@media(min-width:900px){#sx-settings{margin-right:3vw}}
