@@ -118,6 +118,16 @@ text-subdued = B6BBC3
 })();
 '@
 }
+$spotify = Join-Path $env:APPDATA 'Spotify'
+$prefs = Join-Path $spotify 'prefs'
+if (!$Restore) {
+    foreach ($file in 'Spotify.exe','Apps\xpui.spa','prefs') {
+        if (!(Test-Path -LiteralPath (Join-Path $spotify $file) -PathType Leaf)) {
+            throw "Missing $spotify\$file. Install Spotify from spotify.com, sign in, play a track and quit Spotify. No SkyRix changes made."
+        }
+    }
+    Write-Host "Standalone Spotify found at $spotify"
+}
 $cli = Get-Command spicetify.exe -ErrorAction SilentlyContinue
 if (!$cli) { $cli = Get-Command "$env:LOCALAPPDATA\spicetify\spicetify.exe" -ErrorAction SilentlyContinue }
 if (!$cli -and !$Restore) {
@@ -143,6 +153,9 @@ $backup = "$config.before-skyrix"
 if ($Restore) {
     if (!(Test-Path -LiteralPath $backup)) { throw 'No saved SkyRix configuration.' }
     Copy-Item -LiteralPath $backup -Destination $config -Force
+    if (Test-Path -LiteralPath (Join-Path $spotify 'Spotify.exe')) {
+        Invoke-SkyRixCli config spotify_path $spotify prefs_path $prefs
+    }
     Invoke-SkyRixCli apply
     Write-Host 'Previous configuration reapplied.'
     return
@@ -150,6 +163,9 @@ if ($Restore) {
 $assets = $bundle.Keys
 if ((Read-Host 'Apply SkyRix X Corp Silver and restart Spotify? [y/N]') -ne 'y') { return }
 if (!(Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $config -Destination $backup }
+$oldPaths = Get-Content -LiteralPath $config | Where-Object { $_ -match '^\s*spotify_path\s*=' }
+$migrate = (($oldPaths -replace '^\s*spotify_path\s*=\s*','') -join '').Trim().TrimEnd('\') -ne $spotify
+Invoke-SkyRixCli config spotify_path $spotify prefs_path $prefs
 try {
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Installing Silver' -PercentComplete 30
     foreach ($item in $assets) {
@@ -160,25 +176,12 @@ try {
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Applying theme' -PercentComplete 75
-    if (Test-Path (Join-Path $root 'Backup\*.spa')) {
-        Invoke-SkyRixCli apply
-    } else {
+    if ($migrate -or !(Test-Path (Join-Path $root 'Backup\*.spa'))) {
         Invoke-SkyRixCli backup apply
-    }
-    $desktop = [Environment]::GetFolderPath('DesktopDirectory')
-    $linkPath = Join-Path $desktop 'SkyRix Spotify.lnk'
-    $shell = New-Object -ComObject WScript.Shell
-    $link = $shell.CreateShortcut($linkPath)
-    if ((Test-Path -LiteralPath $linkPath) -and $link.Description -ne 'SkyRix Silver - Spicetify auto') {
-        Write-Warning 'Existing desktop shortcut left unchanged. Use spicetify auto to launch.'
     } else {
-        $link.TargetPath = $cli.Source
-        $link.Arguments = 'auto'
-        $link.WorkingDirectory = Split-Path $cli.Source
-        $link.Description = 'SkyRix Silver - Spicetify auto'
-        $link.Save()
-        Write-Host 'Open SkyRix Spotify on your desktop each time, including after updates.'
+        Invoke-SkyRixCli apply
     }
+    Write-Host 'Use your normal Spotify shortcut. No extra shortcut needed.'
     Write-Host '  SkyRix X Corp | Silver applied  ' -ForegroundColor White -BackgroundColor Black
 } finally { Write-Progress -Activity 'SkyRix X Corp' -Completed }
 
