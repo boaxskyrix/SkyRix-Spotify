@@ -10,7 +10,7 @@ Open Spotify normally. No extra shortcut is created. Older shortcuts are left al
 
 ## Evelyn video background
 
-Setup automatically downloads [Evelyn](evelyn.3840x2160.mp4) from GitHub (17.5 MB), verifies its SHA-256 checksum and reuses the verified copy on later installs. A different existing video is backed up in the Spicetify config folder. The main panel loops a verified 960×540, 12 fps frame sequence derived from the MP4. No local converter is required. Run the installer to populate the extension and poster templates.
+Setup automatically downloads [Evelyn](evelyn.3840x2160.mp4) from GitHub (17.5 MB), verifies its SHA-256 checksum and reuses the verified copy on later installs. A different existing video is backed up in the Spicetify config folder. Choose **Enter** for Eco (47 frames, 4 fps, pauses when unfocused, hidden or reduced motion is enabled) or **Y** for Still (one CSS image, no animation timer). Neither mode starts a helper process. No local converter is required. Run the installer to populate the extension and poster templates.
 
 ## Quick installation
 
