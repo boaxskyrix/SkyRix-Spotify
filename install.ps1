@@ -241,25 +241,28 @@ try {
     }
     $assetDir = Join-Path $root 'Themes\SkyRix\assets'
     $film = Join-Path $assetDir 'skyrix-evelyn.mp4'
-    if (!(Test-Path -LiteralPath $film -PathType Leaf)) {
-        $src = $env:SKYRIX_VIDEO
-        if (!$src) {
-            $src = Join-Path $env:USERPROFILE 'Downloads\evelyn.3840x2160.mp4'
-            if (!(Test-Path -LiteralPath $src -PathType Leaf)) {
-                Add-Type -AssemblyName System.Windows.Forms
-                $picker = New-Object System.Windows.Forms.OpenFileDialog
-                $picker.Title = 'Select evelyn.3840x2160.mp4 or Cancel for plain Silver'
-                $picker.Filter = 'MP4 video (*.mp4)|*.mp4'
-                $src = if ($picker.ShowDialog() -eq 'OK') { $picker.FileName }
-                $picker.Dispose()
+    $expected = 'B98B01A1AE35C7D8B64B25954035018870430D4132572E55508640110EE76811'
+    $videoUrl = 'https://raw.githubusercontent.com/devnandom24-stack/SkyRix-Spotify/509c0dc77e81faf10bac6439127d92c0b8b6a409/evelyn.3840x2160.mp4'
+    if (!(Test-Path -LiteralPath $film -PathType Leaf) -or (Get-FileHash -LiteralPath $film -Algorithm SHA256).Hash -ne $expected) {
+        New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
+        $tempVideo = Join-Path $assetDir ([guid]::NewGuid().ToString() + '.part')
+        try {
+            Write-Host 'Downloading Evelyn wallpaper from GitHub (17.5 MB)...'
+            Invoke-WebRequest -UseBasicParsing -Uri $videoUrl -OutFile $tempVideo -ErrorAction Stop
+            if ((Get-FileHash -LiteralPath $tempVideo -Algorithm SHA256).Hash -ne $expected) {
+                throw 'Wallpaper verification failed. Please retry.'
             }
-        }
-        if ($src) {
-            if ([IO.Path]::GetExtension($src) -ne '.mp4') { throw 'Expected an MP4 background.' }
-            New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
-            Copy-Item -LiteralPath $src -Destination $film -ErrorAction Stop
+            if (Test-Path -LiteralPath $film) {
+                $saved = Join-Path $root ('previous-wallpaper-' + [guid]::NewGuid() + '.mp4')
+                Copy-Item -LiteralPath $film -Destination $saved
+                Write-Host "Previous wallpaper saved at $saved"
+            }
+            Move-Item -LiteralPath $tempVideo -Destination $film -Force
+        } finally {
+            Remove-Item -LiteralPath $tempVideo -Force -ErrorAction SilentlyContinue
         }
     }
+    Write-Host 'Evelyn wallpaper verified.'
     if (Test-Path -LiteralPath $film) {
         $ff = Join-Path $env:ProgramFiles 'BlueStacks_nxt\ffmpeg.exe'
         if (!(Test-Path -LiteralPath $ff)) { $ff = (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue).Source }
