@@ -4,9 +4,11 @@ A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](
 
 ## Windows standalone edition
 
-Install [Spotify for Windows](https://www.spotify.com/download/windows/) from the website. Sign in, play a track and quit Spotify first. Setup checks the default standalone folder (`%APPDATA%\Spotify`) and changes Spicetify's Spotify and preferences paths after confirmation. Store-only installations are unsupported.
+Install [Spotify for Windows](https://www.spotify.com/download/windows/) from the website. Sign in, play a track and quit Spotify first. Setup checks Roaming, Local and the default Scoop Spotify folder and changes Spicetify's Spotify and preferences paths after confirmation. Store-only installations are unsupported.
 
 Open Spotify normally. No extra shortcut is created. Older shortcuts are left alone. If an update resets the theme, try `spicetify auto`. Restore keeps standalone paths when the standalone executable exists.
+
+Use Windows PowerShell 5.1 or PowerShell 7 on Windows. For custom locations set `$env:SKYRIX_SPOTIFY_DIR` to the folder containing Spotify.exe and Apps, and optionally `$env:SKYRIX_PREFS` to the full prefs filename before running setup. If the toolbar changes, use **Ctrl+Alt+B** in Spotify to open background settings.
 
 ## Local backgrounds
 
