@@ -130,12 +130,10 @@ if (!$cli -and !$Restore) {
     $url = 'https://raw.githubusercontent.com/spicetify/cli/main/install.ps1'
     Write-Host $url
     if ((Read-Host 'Run the upstream installer with optional Marketplace? [y/N]') -ne 'y') { return }
-    $tmp = Join-Path $env:TEMP ("sx-" + [guid]::NewGuid() + ".ps1")
-    try {
-        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $tmp
-        & powershell.exe -NoProfile -File $tmp
-        if ($LASTEXITCODE) { throw 'Upstream installer stopped.' }
-    } finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+    # Use Spicetify's interactive installer directly, without a temporary script file.
+    $response = Invoke-WebRequest -UseBasicParsing -Uri $url
+    if ([string]::IsNullOrWhiteSpace($response.Content)) { throw 'Empty Spicetify installer response.' }
+    & ([scriptblock]::Create($response.Content))
     $cli = Get-Command spicetify.exe -ErrorAction SilentlyContinue
     if (!$cli) { $cli = Get-Command "$env:LOCALAPPDATA\spicetify\spicetify.exe" -ErrorAction SilentlyContinue }
 }
