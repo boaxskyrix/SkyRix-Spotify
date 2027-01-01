@@ -104,26 +104,13 @@ text-subdued = B6BBC3
  .marketplace-card:hover img{filter:brightness(1.1)}
 }
 
-/* Keep the original surface until a frame is playing. */
+/* Screen blending preserves white text over opaque Spotify surfaces. */
 .Root__main-view:has(#sx-wallpaper){position:relative;isolation:isolate;overflow:hidden}
-#sx-wallpaper{
- position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
- pointer-events:none;z-index:-1;opacity:0;transition:opacity .5s ease;
+#sx-wallpaper {
+ position:absolute;inset:0;z-index:2;pointer-events:none!important;
+ mix-blend-mode:screen;opacity:.34;overflow:hidden;border-radius:inherit;
 }
-.Root__main-view.sx-film{background:#060709!important}
-.sx-film #sx-wallpaper{opacity:.52}
-.sx-film :is(.main-view-container,.main-view-container__scroll-node,
-.main-view-container__scroll-node-child,.main-view-container__scroll-node-child-spacer,
-.os-viewport,.os-content,main,.main-home-homeHeader,.main-actionBarBackground-background,
-.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-home-content,
-[data-testid="home-page"],[data-testid="playlist-page"],[data-testid="album-page"]){
- background:transparent!important;
-}
-.sx-film main{--background-base:transparent}
-.sx-film .main-topBar-background{background:#090a0d99!important}
-.sx-film :is(.main-card-card,[data-testid="card-container"],.marketplace-card){
- background:linear-gradient(155deg,#24272dbd,#090a0cda)!important;
-}
+#sx-wallpaper > * {width:100%;height:100%;object-fit:cover;pointer-events:none!important}
 
 '@
     'Extensions\skyrix.js' = @'
@@ -137,26 +124,57 @@ text-subdued = B6BBC3
   history.listen(update);
   update();
 })();
-(function mountWallpaper() {
+;(function wallpaper() {
   const panel = document.querySelector('.Root__main-view');
-  if (!panel) return setTimeout(mountWallpaper, 700);
+  if (!panel) return setTimeout(wallpaper,600);
   if (panel.querySelector('#sx-wallpaper')) return;
-  const film = document.createElement('video');
-  film.id = 'sx-wallpaper';
-  film.setAttribute('aria-hidden','true');
-  film.muted = film.defaultMuted = film.loop = film.playsInline = true;
-  film.disablePictureInPicture = true;
-  const hide = () => panel.classList.remove('sx-film');
-  film.addEventListener('error', hide);
-  film.addEventListener('playing', () => panel.classList.add('sx-film'));
-  const sync = () => {
-    if (document.hidden) film.pause();
-    else film.play().catch(hide);
-  };
-  panel.prepend(film);
-  film.src = '/skyrix-evelyn.mp4';
-  document.addEventListener('visibilitychange', sync);
+  const layer = document.createElement('div');
+  layer.id = 'sx-wallpaper';
+  layer.setAttribute('aria-hidden','true');
+  panel.append(layer);
+  const video = document.createElement('video');
+  video.muted = video.defaultMuted = video.loop = video.playsInline = true;
+  video.disablePictureInPicture = true;
+  layer.append(video);
+  let fallback = false, timer, frame = 0, stopped = false;
+  const count = Number('SX_FRAME_COUNT') || 0;
+  function next() {
+    if (stopped || document.hidden || !count) return;
+    const image = new Image();
+    image.onload = () => {
+      if (stopped || document.hidden) return;
+      layer.replaceChildren(image);
+      frame = (frame + 1) % count;
+      timer = setTimeout(next, 80);
+    };
+    image.src = '/skyrix-frames/f' + String(frame+1).padStart(4,'0') + '.jpg';
+  }
+  function frames() {
+    if (fallback || stopped || !count) return;
+    fallback = true;
+    video.pause();
+    next();
+  }
+  function sync() {
+    clearTimeout(timer);
+    if (document.hidden) return video.pause();
+    if (fallback) return next();
+    video.play().catch(() => { if (!document.hidden) frames(); });
+    timer = setTimeout(() => { if (!video.currentTime) frames(); },3500);
+  }
+  video.onerror = frames;
+  video.src = '/skyrix-evelyn.mp4';
+  document.addEventListener('visibilitychange',sync);
   sync();
+  const check = setInterval(() => {
+    if (layer.isConnected) return;
+    stopped = true;
+    clearInterval(check);
+    clearTimeout(timer);
+    video.pause();
+    document.removeEventListener('visibilitychange',sync);
+    wallpaper();
+  },2000);
 })();
 '@
 }
@@ -242,7 +260,22 @@ try {
             Copy-Item -LiteralPath $src -Destination $film -ErrorAction Stop
         }
     }
-    if (Test-Path -LiteralPath $film) { Invoke-SkyRixCli config overwrite_assets 1 }
+    if (Test-Path -LiteralPath $film) {
+        $ff = Join-Path $env:ProgramFiles 'BlueStacks_nxt\ffmpeg.exe'
+        if (!(Test-Path -LiteralPath $ff)) { $ff = (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue).Source }
+        if ($ff) {
+            $frames = Join-Path $assetDir 'skyrix-frames'
+            New-Item -ItemType Directory -Force -Path $frames | Out-Null
+            & $ff -nostdin -loglevel error -y -i $film -an -vf 'fps=12,scale=960:-2' -frames:v 360 -q:v 4 (Join-Path $frames 'f%04d.jpg')
+            if ($LASTEXITCODE -eq 0) {
+                $count = @(Get-ChildItem -LiteralPath $frames -Filter 'f????.jpg').Count
+                $ext = Join-Path $root 'Extensions\skyrix.js'
+                [IO.File]::WriteAllText($ext,$bundle['Extensions\skyrix.js'].Replace('SX_FRAME_COUNT',"$count"))
+                Write-Host "Wallpaper fallback ready: $count frames"
+            } else { Write-Warning 'Frame conversion unavailable. Using MP4 only.' }
+        }
+        Invoke-SkyRixCli config overwrite_assets 1
+    }
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Applying theme' -PercentComplete 75
