@@ -2,7 +2,15 @@
 
 A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a [Marketplace](https://github.com/spicetify/marketplace) header. The extension only tracks which view is open.
 
-## Install
+## Quick installation
+
+Review [install.ps1](install.ps1) first. This command runs the current main branch directly in regular Windows PowerShell. The theme and extension are embedded in the installer.
+
+```powershell
+iwr -useb https://raw.githubusercontent.com/devnandom24-stack/SkyRix-Spotify/main/install.ps1 | iex
+```
+
+## Install from ZIP
 
 1. Install Spotify desktop, sign in and play a track first.
 2. Download this repository using **Code → Download ZIP**. Extract all files. Open a regular PowerShell window in the folder containing install.ps1.
