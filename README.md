@@ -8,7 +8,9 @@ Install [Spotify for Windows](https://www.spotify.com/download/windows/) from th
 
 Open Spotify normally. No extra shortcut is created. Older shortcuts are left alone. If an update resets the theme, try `spicetify auto`. Restore keeps standalone paths when the standalone executable exists.
 
-## Evelyn video background
+## Full-window Evelyn background
+
+One continuous wallpaper covers the library, main view, right sidebar, search and player in both modes. It scales to fill the window, cropping edges as needed. Fullscreen video hides the wallpaper.
 
 Setup automatically downloads [Evelyn](evelyn.3840x2160.mp4) from GitHub (17.5 MB), verifies its SHA-256 checksum and reuses the verified copy on later installs. A different existing video is backed up in the Spicetify config folder. Choose **Enter** for Eco (47 frames, 4 fps, pauses when unfocused, hidden or reduced motion is enabled) or **Y** for Still (one CSS image, no animation timer). Neither mode starts a helper process. No local converter is required. Run the installer to populate the extension and poster templates.
 
