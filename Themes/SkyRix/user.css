@@ -63,13 +63,20 @@
 
 }
 
-/* One viewport-sized wallpaper shared by all Spotify panels. */
-body::after {
- content:"";position:fixed!important;inset:0!important;
- pointer-events:none!important;user-select:none;
- z-index:1000;
- background-image:var(--sx-wallpaper-frame, url("data:image/jpeg;base64,SX_POSTER"));
- background-position:center;background-size:cover;background-repeat:no-repeat;
- opacity:.36;mix-blend-mode:screen;
+#sx-media {
+ position:fixed!important;inset:0;width:100%;height:100%;object-fit:cover;
+ pointer-events:none!important;z-index:1000;opacity:.38;mix-blend-mode:screen;
 }
-body:has(:fullscreen)::after {display:none}
+body:has(:fullscreen) #sx-media {display:none}
+#sx-settings {
+ margin:auto;width:min(390px,90vw);padding:26px;color:#f8f8fa;background:#131417;
+ border:1px solid #ffffff30;border-radius:20px;box-shadow:0 16px 70px #0009;
+}
+#sx-settings::backdrop {background:#0009}
+#sx-settings small {letter-spacing:.24em;color:#bbbfc7}
+#sx-settings h2 {font-size:26px;margin:9px 0}
+#sx-settings p {color:#bfc3cd;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
+#sx-settings button {border:0;border-radius:32px;padding:10px 14px;background:#303137;color:white;cursor:pointer}
+#sx-settings form {float:right}
+#sx-settings #sx-choose {background:#eee;color:#101114}
+#sx-settings button:hover {filter:brightness(1.2)}
