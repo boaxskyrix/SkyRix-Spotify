@@ -4,7 +4,7 @@ param([switch]$Restore)
 & {
 param([switch]$Restore)
 $ErrorActionPreference = 'Stop'
-Write-Host '  S K Y R I X   X   C O R P   /   SILVER V2  ' -ForegroundColor White -BackgroundColor Black
+Write-Host '  S K Y R I X   X   C O R P   /   SILVER V2 / FULL WINDOW  ' -ForegroundColor White -BackgroundColor Black
 Write-Host '  Spotify desktop customization powered by Spicetify' -ForegroundColor Gray
 $bundle = @{
     'Themes\SkyRix\color.ini' = @'
@@ -104,19 +104,16 @@ text-subdued = B6BBC3
 
 }
 
-.sx-stage {isolation:isolate;overflow:hidden}
-#sx-wallpaper {
- position:absolute!important;inset:0!important;width:100%;height:100%;
- pointer-events:none!important;z-index:50!important;
- background:center center / cover no-repeat;
- mix-blend-mode:screen;opacity:.42;border-radius:inherit;
+/* One viewport-sized wallpaper shared by all Spotify panels. */
+body::after {
+ content:"";position:fixed!important;inset:0!important;
+ pointer-events:none!important;user-select:none;
+ z-index:1000;
+ background-image:var(--sx-wallpaper-frame, url("data:image/jpeg;base64,SX_POSTER"));
+ background-position:center;background-size:cover;background-repeat:no-repeat;
+ opacity:.36;mix-blend-mode:screen;
 }
-.Root__main-view {position:relative}
-.Root__main-view:not(:has(#sx-wallpaper))::after {
- content:"";position:absolute;inset:0;pointer-events:none;z-index:40;
- background:center / cover no-repeat url("data:image/jpeg;base64,SX_POSTER");
- opacity:.38;mix-blend-mode:screen;
-}
+body:has(:fullscreen)::after {display:none}
 
 '@
     'Extensions\skyrix.js' = @'
@@ -124,19 +121,11 @@ text-subdued = B6BBC3
 ;(function () {
   const frames = ['SX_JPEG_PACK'];
   if (frames.length < 2) return; // CSS poster, no animation timer
-  const layer = document.createElement('div');
-  layer.id = 'sx-wallpaper';
-  layer.setAttribute('aria-hidden','true');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0, timer, panel;
+  let index = 0, timer;
   function draw() {
-    if (!panel?.isConnected || layer.parentNode !== panel) {
-      panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
-      if (!panel) return;
-      panel.classList.add('sx-stage');
-      panel.appendChild(layer);
-    }
-    layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
+    if (!document.body) return;
+    document.body.style.setProperty('--sx-wallpaper-frame', 'url("data:image/jpeg;base64,' + frames[index] + '")');
     index = (index + 1) % frames.length;
   }
   function sync() {
