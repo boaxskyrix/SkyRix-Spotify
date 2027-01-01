@@ -63,10 +63,16 @@
  .marketplace-card:hover img{filter:brightness(1.1)}
 }
 
-/* Screen blending preserves white text over opaque Spotify surfaces. */
-.Root__main-view:has(#sx-wallpaper){position:relative;isolation:isolate;overflow:hidden}
+.sx-stage {isolation:isolate;overflow:hidden}
 #sx-wallpaper {
- position:absolute;inset:0;z-index:2;pointer-events:none!important;
- mix-blend-mode:screen;opacity:.34;overflow:hidden;border-radius:inherit;
+ position:absolute!important;inset:0!important;width:100%;height:100%;
+ pointer-events:none!important;z-index:50!important;
+ background:center center / cover no-repeat;
+ mix-blend-mode:screen;opacity:.42;border-radius:inherit;
 }
-#sx-wallpaper > * {width:100%;height:100%;object-fit:cover;pointer-events:none!important}
+.Root__main-view {position:relative}
+.Root__main-view:not(:has(#sx-wallpaper))::after {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:40;
+ background:center / cover no-repeat url("data:image/jpeg;base64,SX_POSTER");
+ opacity:.38;mix-blend-mode:screen;
+}
