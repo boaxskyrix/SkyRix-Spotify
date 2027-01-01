@@ -2,6 +2,12 @@
 
 A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a glass player dock and a Marketplace indicator in the wide sidebar. The extension only tracks which view is open.
 
+## Windows standalone edition
+
+Install [Spotify for Windows](https://www.spotify.com/download/windows/) from the website. Sign in, play a track and quit Spotify first. Setup checks the default standalone folder (`%APPDATA%\Spotify`) and changes Spicetify's Spotify and preferences paths after confirmation. Store-only installations are unsupported.
+
+Open Spotify normally. No extra shortcut is created. Older shortcuts are left alone. If an update resets the theme, try `spicetify auto`. Restore keeps standalone paths when the standalone executable exists.
+
 ## Quick installation
 
 Review [install.ps1](install.ps1) first. This command runs the current main branch directly in regular Windows PowerShell. The theme and extension are embedded in the installer.
