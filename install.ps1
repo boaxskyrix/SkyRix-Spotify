@@ -113,7 +113,7 @@ body:has(:fullscreen) #sx-media {display:none}
  margin:auto;width:min(390px,90vw);padding:26px;color:#f8f8fa;background:#131417;
  border:1px solid #ffffff30;border-radius:20px;box-shadow:0 16px 70px #0009;
 }
-#sx-settings::backdrop {background:#0009}
+#sx-settings::backdrop {background:#0002}
 #sx-settings small {letter-spacing:.24em;color:#bbbfc7}
 #sx-settings h2 {font-size:26px;margin:9px 0}
 #sx-settings p {color:#bfc3cd;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
@@ -121,6 +121,17 @@ body:has(:fullscreen) #sx-media {display:none}
 #sx-settings form {float:right}
 #sx-settings #sx-choose {background:#eee;color:#101114}
 #sx-settings button:hover {filter:brightness(1.2)}
+
+#sx-settings {max-height:90vh;overflow-y:auto;box-sizing:border-box}
+#sx-settings [role=status] {max-height:3em;overflow:auto}
+#sx-controls {border-top:1px solid #ffffff20;padding-top:10px}
+#sx-controls label {display:grid;grid-template-columns:85px minmax(0,1fr) 52px;gap:9px;align-items:center;font-size:13px;min-height:34px}
+#sx-controls input {width:100%;margin:0;accent-color:#dfe5ec;cursor:pointer}
+#sx-controls input:disabled {opacity:.35;cursor:default}
+#sx-controls output {text-align:right;font-variant-numeric:tabular-nums;color:#d3d6dc}
+#sx-controls select {grid-column:2/4;background:#222327;color:white;border:1px solid #ffffff30;border-radius:8px;padding:6px}
+#sx-controls button {margin-top:12px}
+@media(min-width:900px){#sx-settings{margin-right:3vw}}
 
 '@
     'Extensions\skyrix.js' = @'
@@ -135,6 +146,58 @@ body:has(:fullscreen) #sx-media {display:none}
   document.body.append(dialog);
   const input=dialog.querySelector('input'), status=dialog.querySelector('[role=status]');
   let current, serial=0;
+  const key='skyrix.wallpaper.controls.v1';
+  const specs=[
+    ['Brightness',0,180,100,'%'],['Blur',0,16,0,'px'],
+    ['Opacity',0,100,38,'%'],['Contrast',50,180,100,'%'],
+    ['Saturation',0,200,100,'%'],['Speed',25,200,100,'%']
+  ];
+  const controls=document.createElement('section');
+  controls.id='sx-controls';
+  controls.innerHTML=specs.map(([name,min,max])=>
+    '<label>'+name+'<input type="range" name="'+name+'" min="'+min+'" max="'+max+'"><output></output></label>'
+  ).join('')+'<label>Fit<select name="fit"><option value="cover">Fill window</option><option value="contain">Show all</option></select></label><button type="button">Reset adjustments</button>';
+  dialog.append(controls);
+  const sliders=Array.from(controls.querySelectorAll('input'));
+  const fit=controls.querySelector('select');
+  function render(){
+    const values=sliders.map((el,i)=>{
+      el.nextElementSibling.textContent=el.value+specs[i][4];
+      return Number(el.value);
+    });
+    const [light,blur,alpha,contrast,saturation,speed]=values;
+    sliders[5].disabled=current?.tagName!=='VIDEO';
+    if (!current) return;
+    current.style.opacity=alpha/100;
+    current.style.objectFit=fit.value;
+    current.style.filter=[
+      light!==100 && 'brightness('+light+'%)',
+      blur && 'blur('+blur+'px)',
+      contrast!==100 && 'contrast('+contrast+'%)',
+      saturation!==100 && 'saturate('+saturation+'%)'
+    ].filter(Boolean).join(' ') || 'none';
+    if (!sliders[5].disabled) current.playbackRate=speed/100;
+  }
+  function fill(settings){
+    sliders.forEach((el,i)=>{
+      const value=settings?.[el.name];
+      el.value=Number.isFinite(value)?value:specs[i][3];
+    });
+    fit.value=settings?.fit==='contain'?'contain':'cover';
+    render();
+  }
+  function saveControls(){
+    const settings={fit:fit.value};
+    sliders.forEach(el=>settings[el.name]=Number(el.value));
+    try { localStorage.setItem(key,JSON.stringify(settings)) }
+    catch { status.textContent='Adjustments are available for this session only.' }
+  }
+  controls.oninput=render;
+  controls.onchange=()=>{render();saveControls()};
+  controls.querySelector('button').onclick=()=>{fill({});saveControls()};
+  let saved;
+  try {saved=JSON.parse(localStorage.getItem(key))} catch {}
+  fill(saved);
   const database=new Promise((resolve,reject)=>{
     const req=indexedDB.open('SkyRixWallpaper',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('media');
@@ -196,6 +259,7 @@ body:has(:fullscreen) #sx-media {display:none}
     if (id!==serial) {release(media);return}
     release(current);
     current=media;
+    render();
     document.body.append(media);
     status.textContent=file.name;
     sync();
@@ -206,7 +270,7 @@ body:has(:fullscreen) #sx-media {display:none}
   dialog.querySelector('#sx-choose').onclick=()=>input.click();
   input.onchange=()=>{const file=input.files[0];input.value='';if(file) apply(file,true)};
   dialog.querySelector('#sx-remove').onclick=async()=>{
-    ++serial;release(current);current=null;status.textContent='Plain Silver';
+    ++serial;release(current);current=null;render();status.textContent='Plain Silver';
     try {await storage('delete')} catch {status.textContent='Cleared for this session only.'}
   };
   const icon='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>';
