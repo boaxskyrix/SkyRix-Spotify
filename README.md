@@ -1,7 +1,18 @@
-# SkyRix Spotify
+# SkyRix X Corp · Silver
 
-A black and silver Windows PowerShell launcher for [Spicetify](https://github.com/spicetify/cli). Independent project by SkyRix X Corp.
+A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a [Marketplace](https://github.com/spicetify/marketplace) header. The extension only tracks which view is open.
 
-Sign in to GitHub, download the repository ZIP and extract it. Open a non-administrator PowerShell in the extracted folder, review the script and run `.\install.ps1`.
+## Install
 
-Enter **y** to download and execute the current [upstream installer](https://github.com/spicetify/cli/blob/main/install.ps1). Any other answer cancels. Follow the upstream prompts for Marketplace. The branding applies to the launcher only.
+1. Install Spotify desktop, sign in and play a track first.
+2. Download this repository using **Code → Download ZIP**. Extract all files. Open a regular PowerShell window in the folder containing install.ps1.
+3. Review the script and run `.\install.ps1`. If Spicetify is missing, the launcher offers to download and run its [current upstream installer](https://github.com/spicetify/cli/blob/main/install.ps1). Choose Marketplace there if desired. Existing Spicetify installs keep their current apps.
+4. Confirm the theme change. Spotify may restart. Keep SkyRix selected to retain its styling.
+
+## Switch back
+
+Run `.\install.ps1 -Restore` from the same folder. This replaces your Spicetify configuration with the snapshot taken before the first theme application, including any settings changed since then. Save later changes separately first. Theme files and Spicetify remain installed.
+
+## Credits
+
+Independent customization by SkyRix X Corp. Spotify, Spicetify and Marketplace retain their original ownership and attribution. This project does not replace native app icons, account screens or third-party credits. Appearance depends on your desktop client and Marketplace versions.
