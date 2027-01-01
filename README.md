@@ -12,6 +12,10 @@ Open Spotify normally. No extra shortcut is created. Older shortcuts are left al
 
 Silver starts without a wallpaper. Click the picture icon in the top bar near Marketplace, then **Choose file**. Select JPG, JPEG, PNG, WebP, GIF, AVIF, BMP, MP4 or WebM. Codec support depends on Spotify. Videos loop muted and pause when the app loses focus. The selected file is stored locally in Spotify’s IndexedDB when available. **Remove background** clears the selection. Clearing app data also resets it.
 
+### Adjustments
+
+Use the sliders to preview brightness, blur, opacity, contrast, saturation and video speed. Choose Fill window or Show all. Settings persist locally across backgrounds. Reset adjustments keeps your selected file. Leave blur at zero to minimize extra graphics work.
+
 ## Quick installation
 
 Review [install.ps1](install.ps1) first. This command runs the current main branch directly in regular Windows PowerShell. The theme and extension are embedded in the installer.
