@@ -8,6 +8,10 @@ Install [Spotify for Windows](https://www.spotify.com/download/windows/) from th
 
 Open Spotify normally. No extra shortcut is created. Older shortcuts are left alone. If an update resets the theme, try `spicetify auto`. Restore keeps standalone paths when the standalone executable exists.
 
+## Evelyn video background
+
+The installer reuses the saved theme video, or looks for `evelyn.3840x2160.mp4` in Downloads and otherwise opens a local MP4 picker. Cancel for plain Silver. The video stays on your computer. Playback is muted and loops in the main panel. The regular theme remains if playback fails.
+
 ## Quick installation
 
 Review [install.ps1](install.ps1) first. This command runs the current main branch directly in regular Windows PowerShell. The theme and extension are embedded in the installer.
