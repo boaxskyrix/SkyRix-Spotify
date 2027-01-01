@@ -74,15 +74,15 @@ text-subdued = B6BBC3
  background:linear-gradient(160deg,#24272d,#111216 58%,#090a0c)!important;
  border:0!important;border-radius:17px!important;
  box-shadow:inset 0 1px #ffffff30,0 6px 18px #0003;
- transition:transform .22s ease,box-shadow .22s ease;
+ transition:transform .18s ease;
 }
 :is(.marketplace-card,.main-card-card,[data-testid="card-container"]) img{
- border-radius:11px;transition:filter .25s ease;
+ border-radius:11px;
 }
 .Root__now-playing-bar{
  border-radius:22px;
  background:linear-gradient(178deg,#ffffff15,transparent 44%),linear-gradient(110deg,#23252bdd,#0a0b0eee 45%,#191b20ee)!important;
- backdrop-filter:blur(18px);
+
  box-shadow:inset 0 1px #ffffff4d,inset 0 -1px #ffffff12,0 -8px 28px #0004;
 }
 .Root__now-playing-bar .main-nowPlayingBar-nowPlayingBar{background:transparent!important}
@@ -101,7 +101,7 @@ text-subdued = B6BBC3
   transform:translateY(-3px);box-shadow:inset 0 1px #ffffff80,0 12px 24px #0007;
  }
  .Root__now-playing-bar button:not(:disabled):hover{transform:translateY(-2px) scale(1.08);color:white}
- .marketplace-card:hover img{filter:brightness(1.1)}
+
 }
 
 .sx-stage {isolation:isolate;overflow:hidden}
@@ -120,28 +120,36 @@ text-subdued = B6BBC3
 
 '@
     'Extensions\skyrix.js' = @'
-// SkyRix Silver | offline animated wallpaper
+// SkyRix Silver | Eco
 ;(function () {
   const frames = ['SX_JPEG_PACK'];
+  if (frames.length < 2) return; // CSS poster, no animation timer
   const layer = document.createElement('div');
   layer.id = 'sx-wallpaper';
   layer.setAttribute('aria-hidden','true');
-  let index = 0;
-  function show() {
-    if (document.hidden) return;
-    const panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
-    if (!panel) return;
-    if (layer.parentNode !== panel) {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0, timer, panel;
+  function draw() {
+    if (!panel?.isConnected || layer.parentNode !== panel) {
+      panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
+      if (!panel) return;
       panel.classList.add('sx-stage');
       panel.appendChild(layer);
     }
-    if (frames.length > 1) {
-      layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
-      index = (index + 1) % frames.length;
-    }
+    layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
+    index = (index + 1) % frames.length;
   }
-  show();
-  setInterval(show, 1000 / 12);
+  function sync() {
+    clearInterval(timer);
+    if (document.hidden || !document.hasFocus() || motion.matches) return;
+    draw();
+    timer = setInterval(draw, 250);
+  }
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('focus', sync);
+  window.addEventListener('blur', () => clearInterval(timer));
+  motion.addEventListener('change', sync);
+  sync();
 })();
 // SkyRix X Corp | client identity
 (function start() {
@@ -250,13 +258,16 @@ try {
             Move-Item -LiteralPath $tmpPack -Destination $pack -Force
         } finally { Remove-Item -LiteralPath $tmpPack -ErrorAction SilentlyContinue }
     }
+    $staticMode = (Read-Host 'Use a still wallpaper for minimum usage? [y/N, Enter for Eco animation]') -eq 'y'
     $pictures = [IO.File]::ReadAllLines($pack)
     if ($pictures.Count -ne 140) { throw 'Incomplete wallpaper.' }
+    $selected = if ($staticMode) { '' } else { $pictures[(0..46 | ForEach-Object { $_ * 3 })] -join "','" }
     $ext = 'Extensions\skyrix.js'
     $style = 'Themes\SkyRix\user.css'
-    [IO.File]::WriteAllText((Join-Path $root $ext),$bundle[$ext].Replace('SX_JPEG_PACK',($pictures -join "','")))
+    [IO.File]::WriteAllText((Join-Path $root $ext),$bundle[$ext].Replace('SX_JPEG_PACK',$selected))
     [IO.File]::WriteAllText((Join-Path $root $style),$bundle[$style].Replace('SX_POSTER',$pictures[0]))
-    Write-Host 'Evelyn animation ready: 140 frames'
+    if ($staticMode) { Write-Host 'Evelyn Still: no wallpaper timer' }
+    else { Write-Host 'Evelyn Eco: 47 frames, 4 fps, paused in background' }
     Invoke-SkyRixCli config overwrite_assets 1
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
