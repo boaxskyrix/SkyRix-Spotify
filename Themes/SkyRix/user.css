@@ -63,23 +63,10 @@
  .marketplace-card:hover img{filter:brightness(1.1)}
 }
 
-/* Keep the original surface until a frame is playing. */
+/* Screen blending preserves white text over opaque Spotify surfaces. */
 .Root__main-view:has(#sx-wallpaper){position:relative;isolation:isolate;overflow:hidden}
-#sx-wallpaper{
- position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
- pointer-events:none;z-index:-1;opacity:0;transition:opacity .5s ease;
+#sx-wallpaper {
+ position:absolute;inset:0;z-index:2;pointer-events:none!important;
+ mix-blend-mode:screen;opacity:.34;overflow:hidden;border-radius:inherit;
 }
-.Root__main-view.sx-film{background:#060709!important}
-.sx-film #sx-wallpaper{opacity:.52}
-.sx-film :is(.main-view-container,.main-view-container__scroll-node,
-.main-view-container__scroll-node-child,.main-view-container__scroll-node-child-spacer,
-.os-viewport,.os-content,main,.main-home-homeHeader,.main-actionBarBackground-background,
-.main-entityHeader-backgroundColor,.main-entityHeader-overlay,.main-home-content,
-[data-testid="home-page"],[data-testid="playlist-page"],[data-testid="album-page"]){
- background:transparent!important;
-}
-.sx-film main{--background-base:transparent}
-.sx-film .main-topBar-background{background:#090a0d99!important}
-.sx-film :is(.main-card-card,[data-testid="card-container"],.marketplace-card){
- background:linear-gradient(155deg,#24272dbd,#090a0cda)!important;
-}
+#sx-wallpaper > * {width:100%;height:100%;object-fit:cover;pointer-events:none!important}
