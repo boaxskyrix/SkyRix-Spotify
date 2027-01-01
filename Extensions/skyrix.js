@@ -9,6 +9,58 @@
   document.body.append(dialog);
   const input=dialog.querySelector('input'), status=dialog.querySelector('[role=status]');
   let current, serial=0;
+  const key='skyrix.wallpaper.controls.v1';
+  const specs=[
+    ['Brightness',0,180,100,'%'],['Blur',0,16,0,'px'],
+    ['Opacity',0,100,38,'%'],['Contrast',50,180,100,'%'],
+    ['Saturation',0,200,100,'%'],['Speed',25,200,100,'%']
+  ];
+  const controls=document.createElement('section');
+  controls.id='sx-controls';
+  controls.innerHTML=specs.map(([name,min,max])=>
+    '<label>'+name+'<input type="range" name="'+name+'" min="'+min+'" max="'+max+'"><output></output></label>'
+  ).join('')+'<label>Fit<select name="fit"><option value="cover">Fill window</option><option value="contain">Show all</option></select></label><button type="button">Reset adjustments</button>';
+  dialog.append(controls);
+  const sliders=Array.from(controls.querySelectorAll('input'));
+  const fit=controls.querySelector('select');
+  function render(){
+    const values=sliders.map((el,i)=>{
+      el.nextElementSibling.textContent=el.value+specs[i][4];
+      return Number(el.value);
+    });
+    const [light,blur,alpha,contrast,saturation,speed]=values;
+    sliders[5].disabled=current?.tagName!=='VIDEO';
+    if (!current) return;
+    current.style.opacity=alpha/100;
+    current.style.objectFit=fit.value;
+    current.style.filter=[
+      light!==100 && 'brightness('+light+'%)',
+      blur && 'blur('+blur+'px)',
+      contrast!==100 && 'contrast('+contrast+'%)',
+      saturation!==100 && 'saturate('+saturation+'%)'
+    ].filter(Boolean).join(' ') || 'none';
+    if (!sliders[5].disabled) current.playbackRate=speed/100;
+  }
+  function fill(settings){
+    sliders.forEach((el,i)=>{
+      const value=settings?.[el.name];
+      el.value=Number.isFinite(value)?value:specs[i][3];
+    });
+    fit.value=settings?.fit==='contain'?'contain':'cover';
+    render();
+  }
+  function saveControls(){
+    const settings={fit:fit.value};
+    sliders.forEach(el=>settings[el.name]=Number(el.value));
+    try { localStorage.setItem(key,JSON.stringify(settings)) }
+    catch { status.textContent='Adjustments are available for this session only.' }
+  }
+  controls.oninput=render;
+  controls.onchange=()=>{render();saveControls()};
+  controls.querySelector('button').onclick=()=>{fill({});saveControls()};
+  let saved;
+  try {saved=JSON.parse(localStorage.getItem(key))} catch {}
+  fill(saved);
   const database=new Promise((resolve,reject)=>{
     const req=indexedDB.open('SkyRixWallpaper',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('media');
@@ -70,6 +122,7 @@
     if (id!==serial) {release(media);return}
     release(current);
     current=media;
+    render();
     document.body.append(media);
     status.textContent=file.name;
     sync();
@@ -80,7 +133,7 @@
   dialog.querySelector('#sx-choose').onclick=()=>input.click();
   input.onchange=()=>{const file=input.files[0];input.value='';if(file) apply(file,true)};
   dialog.querySelector('#sx-remove').onclick=async()=>{
-    ++serial;release(current);current=null;status.textContent='Plain Silver';
+    ++serial;release(current);current=null;render();status.textContent='Plain Silver';
     try {await storage('delete')} catch {status.textContent='Cleared for this session only.'}
   };
   const icon='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>';
