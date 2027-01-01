@@ -119,6 +119,7 @@ text-subdued = B6BBC3
 '@
 }
 $cli = Get-Command spicetify.exe -ErrorAction SilentlyContinue
+if (!$cli) { $cli = Get-Command "$env:LOCALAPPDATA\spicetify\spicetify.exe" -ErrorAction SilentlyContinue }
 if (!$cli -and !$Restore) {
     $url = 'https://raw.githubusercontent.com/spicetify/cli/main/install.ps1'
     Write-Host $url
@@ -163,6 +164,20 @@ try {
         Invoke-SkyRixCli apply
     } else {
         Invoke-SkyRixCli backup apply
+    }
+    $desktop = [Environment]::GetFolderPath('DesktopDirectory')
+    $linkPath = Join-Path $desktop 'SkyRix Spotify.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $link = $shell.CreateShortcut($linkPath)
+    if ((Test-Path -LiteralPath $linkPath) -and $link.Description -ne 'SkyRix Silver - Spicetify auto') {
+        Write-Warning 'Existing desktop shortcut left unchanged. Use spicetify auto to launch.'
+    } else {
+        $link.TargetPath = $cli.Source
+        $link.Arguments = 'auto'
+        $link.WorkingDirectory = Split-Path $cli.Source
+        $link.Description = 'SkyRix Silver - Spicetify auto'
+        $link.Save()
+        Write-Host 'Open SkyRix Spotify on your desktop each time, including after updates.'
     }
     Write-Host '  SkyRix X Corp | Silver applied  ' -ForegroundColor White -BackgroundColor Black
 } finally { Write-Progress -Activity 'SkyRix X Corp' -Completed }
