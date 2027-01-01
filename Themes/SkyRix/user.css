@@ -93,3 +93,33 @@
  #sx-controls label{grid-template-columns:76px minmax(0,1fr) 46px;gap:4px}
  #sx-settings button{padding:8px 10px;margin-bottom:3px}
 }
+
+#sx-pages{display:flex;gap:4px;margin:22px 0 16px;background:#090a0c;padding:4px;border-radius:24px}
+#sx-pages button{flex:1;margin:0;padding:8px;background:transparent;color:#c5c8cf}
+#sx-pages button[aria-pressed=true]{background:#e2e4e9;color:#121315}
+#sx-settings section[hidden]{display:none!important}
+#sx-about{perspective:900px}
+.sx-profile{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:24px 14px;border-radius:20px;border:1px solid #ffffff40;background:radial-gradient(ellipse at 50% 15%,#383941,transparent 54%),linear-gradient(140deg,#1a1b1f,#050506 70%,#17181b);transition:transform .21s ease-out}
+.sx-profile:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 32%,#ffffff12 49%,transparent 65%);transform:translateX(-110%)}
+.sx-ring{margin:22px auto 18px;width:114px;height:114px;position:relative;display:grid;place-items:center}
+.sx-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff,#4d515a,#111,#fff,#656871,#16171b,#fff)}
+.sx-ring img{position:relative;border-radius:50%;object-fit:cover;outline:3px solid #090a0c}
+#sx-about h2{font-size:29px;letter-spacing:-1px;color:#eee;background:linear-gradient(110deg,#a9adb5,#fff,#aaaeb6,#fff,#a9adb5) 0 0/200% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#sx-about p{margin:5px 0 20px;color:#c1c4cc}
+.sx-id{font:12px/1.5 Consolas,monospace;color:#aaaeb6;user-select:text}
+.sx-profile a{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 6px 0;padding:12px;border-radius:32px;background:linear-gradient(115deg,#aeb4bc,#fff,#b8bec7);color:#090a0c;text-decoration:none;font-weight:700}
+@keyframes sxSpin{to{transform:rotate(360deg)}}
+@keyframes sxFloat{50%{transform:translateY(-4px)}}
+@keyframes sxShine{0%,55%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@keyframes sxText{to{background-position:200% 0}}
+@keyframes sxAppear{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:no-preference){
+ #sx-settings[open] #sx-about{animation:sxAppear .3s ease-out}
+ .sx-ring:before{animation:sxSpin 7s linear infinite}
+ .sx-ring{animation:sxFloat 4s ease-in-out infinite}
+ .sx-profile:before{animation:sxShine 7s ease infinite}
+ #sx-about h2{animation:sxText 6s linear infinite}
+ .sx-profile a,.sx-profile a span{transition:transform .2s}
+ .sx-profile a:hover{transform:translateY(-2px)}
+ .sx-profile a:hover span{transform:translate(2px,-2px)}
+}
