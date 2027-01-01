@@ -16,6 +16,10 @@ Silver starts without a wallpaper. Click the picture icon in the top bar near Ma
 
 Use the sliders to preview brightness, blur, opacity, contrast, saturation and video speed. Choose Fill window or Show all. Settings persist locally across backgrounds. Reset adjustments keeps your selected file. Leave blur at zero to minimize extra graphics work.
 
+## Performance
+
+Saved media loads after startup. Video backgrounds pause during scrolling, when hidden, out of focus, fullscreen or at zero opacity. Use **Disable background to save resources** in the picture menu to unload media without deleting your selection. Re-enable it there or choose another file. Blur and animated backgrounds can increase graphics usage.
+
 ## Quick installation
 
 Review [install.ps1](install.ps1) first. This command runs the current main branch directly in regular Windows PowerShell. The theme and extension are embedded in the installer.
