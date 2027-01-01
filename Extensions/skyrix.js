@@ -2,19 +2,11 @@
 ;(function () {
   const frames = ['SX_JPEG_PACK'];
   if (frames.length < 2) return; // CSS poster, no animation timer
-  const layer = document.createElement('div');
-  layer.id = 'sx-wallpaper';
-  layer.setAttribute('aria-hidden','true');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0, timer, panel;
+  let index = 0, timer;
   function draw() {
-    if (!panel?.isConnected || layer.parentNode !== panel) {
-      panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
-      if (!panel) return;
-      panel.classList.add('sx-stage');
-      panel.appendChild(layer);
-    }
-    layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
+    if (!document.body) return;
+    document.body.style.setProperty('--sx-wallpaper-frame', 'url("data:image/jpeg;base64,' + frames[index] + '")');
     index = (index + 1) % frames.length;
   }
   function sync() {
