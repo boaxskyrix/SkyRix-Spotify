@@ -1,6 +1,6 @@
-# SkyRix X Corp · Silver
+# SkyRix X Corp · Silver V2
 
-A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a [Marketplace](https://github.com/spicetify/marketplace) header. The extension only tracks which view is open.
+A black and silver desktop theme for Spotify on Windows, powered by [Spicetify](https://github.com/spicetify/cli). Includes a sidebar wordmark, metallic playback controls, album cards and a glass player dock and a Marketplace indicator in the wide sidebar. The extension only tracks which view is open.
 
 ## Quick installation
 
