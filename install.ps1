@@ -104,16 +104,45 @@ text-subdued = B6BBC3
  .marketplace-card:hover img{filter:brightness(1.1)}
 }
 
-/* Screen blending preserves white text over opaque Spotify surfaces. */
-.Root__main-view:has(#sx-wallpaper){position:relative;isolation:isolate;overflow:hidden}
+.sx-stage {isolation:isolate;overflow:hidden}
 #sx-wallpaper {
- position:absolute;inset:0;z-index:2;pointer-events:none!important;
- mix-blend-mode:screen;opacity:.34;overflow:hidden;border-radius:inherit;
+ position:absolute!important;inset:0!important;width:100%;height:100%;
+ pointer-events:none!important;z-index:50!important;
+ background:center center / cover no-repeat;
+ mix-blend-mode:screen;opacity:.42;border-radius:inherit;
 }
-#sx-wallpaper > * {width:100%;height:100%;object-fit:cover;pointer-events:none!important}
+.Root__main-view {position:relative}
+.Root__main-view:not(:has(#sx-wallpaper))::after {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:40;
+ background:center / cover no-repeat url("data:image/jpeg;base64,SX_POSTER");
+ opacity:.38;mix-blend-mode:screen;
+}
 
 '@
     'Extensions\skyrix.js' = @'
+// SkyRix Silver | offline animated wallpaper
+;(function () {
+  const frames = ['SX_JPEG_PACK'];
+  const layer = document.createElement('div');
+  layer.id = 'sx-wallpaper';
+  layer.setAttribute('aria-hidden','true');
+  let index = 0;
+  function show() {
+    if (document.hidden) return;
+    const panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
+    if (!panel) return;
+    if (layer.parentNode !== panel) {
+      panel.classList.add('sx-stage');
+      panel.appendChild(layer);
+    }
+    if (frames.length > 1) {
+      layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
+      index = (index + 1) % frames.length;
+    }
+  }
+  show();
+  setInterval(show, 1000 / 12);
+})();
 // SkyRix X Corp | client identity
 (function start() {
   const history = window.Spicetify?.Platform?.History;
@@ -123,58 +152,6 @@ text-subdued = B6BBC3
   };
   history.listen(update);
   update();
-})();
-;(function wallpaper() {
-  const panel = document.querySelector('.Root__main-view');
-  if (!panel) return setTimeout(wallpaper,600);
-  if (panel.querySelector('#sx-wallpaper')) return;
-  const layer = document.createElement('div');
-  layer.id = 'sx-wallpaper';
-  layer.setAttribute('aria-hidden','true');
-  panel.append(layer);
-  const video = document.createElement('video');
-  video.muted = video.defaultMuted = video.loop = video.playsInline = true;
-  video.disablePictureInPicture = true;
-  layer.append(video);
-  let fallback = false, timer, frame = 0, stopped = false;
-  const count = Number('SX_FRAME_COUNT') || 0;
-  function next() {
-    if (stopped || document.hidden || !count) return;
-    const image = new Image();
-    image.onload = () => {
-      if (stopped || document.hidden) return;
-      layer.replaceChildren(image);
-      frame = (frame + 1) % count;
-      timer = setTimeout(next, 80);
-    };
-    image.src = '/skyrix-frames/f' + String(frame+1).padStart(4,'0') + '.jpg';
-  }
-  function frames() {
-    if (fallback || stopped || !count) return;
-    fallback = true;
-    video.pause();
-    next();
-  }
-  function sync() {
-    clearTimeout(timer);
-    if (document.hidden) return video.pause();
-    if (fallback) return next();
-    video.play().catch(() => { if (!document.hidden) frames(); });
-    timer = setTimeout(() => { if (!video.currentTime) frames(); },3500);
-  }
-  video.onerror = frames;
-  video.src = '/skyrix-evelyn.mp4';
-  document.addEventListener('visibilitychange',sync);
-  sync();
-  const check = setInterval(() => {
-    if (layer.isConnected) return;
-    stopped = true;
-    clearInterval(check);
-    clearTimeout(timer);
-    video.pause();
-    document.removeEventListener('visibilitychange',sync);
-    wallpaper();
-  },2000);
 })();
 '@
 }
@@ -263,22 +240,24 @@ try {
         }
     }
     Write-Host 'Evelyn wallpaper verified.'
-    if (Test-Path -LiteralPath $film) {
-        $ff = Join-Path $env:ProgramFiles 'BlueStacks_nxt\ffmpeg.exe'
-        if (!(Test-Path -LiteralPath $ff)) { $ff = (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue).Source }
-        if ($ff) {
-            $frames = Join-Path $assetDir 'skyrix-frames'
-            New-Item -ItemType Directory -Force -Path $frames | Out-Null
-            & $ff -nostdin -loglevel error -y -i $film -an -vf 'fps=12,scale=960:-2' -frames:v 360 -q:v 4 (Join-Path $frames 'f%04d.jpg')
-            if ($LASTEXITCODE -eq 0) {
-                $count = @(Get-ChildItem -LiteralPath $frames -Filter 'f????.jpg').Count
-                $ext = Join-Path $root 'Extensions\skyrix.js'
-                [IO.File]::WriteAllText($ext,$bundle['Extensions\skyrix.js'].Replace('SX_FRAME_COUNT',"$count"))
-                Write-Host "Wallpaper fallback ready: $count frames"
-            } else { Write-Warning 'Frame conversion unavailable. Using MP4 only.' }
-        }
-        Invoke-SkyRixCli config overwrite_assets 1
+    $pack = Join-Path $root 'skyrix-evelyn-frames.txt'
+    $digest = '130CB78EAD22FCCCB11D59A317FBB3C9688637A38D5D27DE9B97BCF799A980A9'
+    if (!(Test-Path -LiteralPath $pack) -or (Get-FileHash -LiteralPath $pack -Algorithm SHA256).Hash -ne $digest) {
+        $tmpPack = "$pack.$([guid]::NewGuid()).part"
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/devnandom24-stack/SkyRix-Spotify/b541ebca1158d98492ceadef225fea0eba584f65/assets/evelyn-frames.txt' -OutFile $tmpPack -ErrorAction Stop
+            if ((Get-FileHash -LiteralPath $tmpPack -Algorithm SHA256).Hash -ne $digest) { throw 'Invalid wallpaper frame pack. Retry the installer.' }
+            Move-Item -LiteralPath $tmpPack -Destination $pack -Force
+        } finally { Remove-Item -LiteralPath $tmpPack -ErrorAction SilentlyContinue }
     }
+    $pictures = [IO.File]::ReadAllLines($pack)
+    if ($pictures.Count -ne 140) { throw 'Incomplete wallpaper.' }
+    $ext = 'Extensions\skyrix.js'
+    $style = 'Themes\SkyRix\user.css'
+    [IO.File]::WriteAllText((Join-Path $root $ext),$bundle[$ext].Replace('SX_JPEG_PACK',($pictures -join "','")))
+    [IO.File]::WriteAllText((Join-Path $root $style),$bundle[$style].Replace('SX_POSTER',$pictures[0]))
+    Write-Host 'Evelyn animation ready: 140 frames'
+    Invoke-SkyRixCli config overwrite_assets 1
     Invoke-SkyRixCli config current_theme SkyRix color_scheme Silver inject_css 1 replace_colors 1
     Invoke-SkyRixCli config extensions skyrix.js
     Write-Progress -Activity 'SkyRix X Corp' -Status 'Applying theme' -PercentComplete 75
