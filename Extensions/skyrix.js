@@ -1,25 +1,33 @@
-// SkyRix Silver | offline animated wallpaper
+// SkyRix Silver | Eco
 ;(function () {
   const frames = ['SX_JPEG_PACK'];
+  if (frames.length < 2) return; // CSS poster, no animation timer
   const layer = document.createElement('div');
   layer.id = 'sx-wallpaper';
   layer.setAttribute('aria-hidden','true');
-  let index = 0;
-  function show() {
-    if (document.hidden) return;
-    const panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
-    if (!panel) return;
-    if (layer.parentNode !== panel) {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0, timer, panel;
+  function draw() {
+    if (!panel?.isConnected || layer.parentNode !== panel) {
+      panel = document.querySelector('.Root__main-view') || document.querySelector('main')?.parentElement;
+      if (!panel) return;
       panel.classList.add('sx-stage');
       panel.appendChild(layer);
     }
-    if (frames.length > 1) {
-      layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
-      index = (index + 1) % frames.length;
-    }
+    layer.style.backgroundImage = 'url("data:image/jpeg;base64,' + frames[index] + '")';
+    index = (index + 1) % frames.length;
   }
-  show();
-  setInterval(show, 1000 / 12);
+  function sync() {
+    clearInterval(timer);
+    if (document.hidden || !document.hasFocus() || motion.matches) return;
+    draw();
+    timer = setInterval(draw, 250);
+  }
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('focus', sync);
+  window.addEventListener('blur', () => clearInterval(timer));
+  motion.addEventListener('change', sync);
+  sync();
 })();
 // SkyRix X Corp | client identity
 (function start() {
